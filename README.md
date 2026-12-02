@@ -8,6 +8,7 @@ Open the repository's GitHub Pages site after deployment. The game needs an inte
 ## Current prototype
 - 3D city environment with roads, buildings, a park and waterfront.
 - Seven selectable rigged adult character models.
+- Four additional animated adult residents placed around the city.
 - Idle, walk and run animation controls where supplied by the model.
 - Keyboard movement (WASD / arrows), Shift to run, mouse orbit and zoom.
 - Day / sunset lighting toggle.
@@ -20,7 +21,7 @@ Credit: "3D people models by vinish.dev (https://vinish.dev/free-3d-models/peopl
 Model collection details and license: https://vinish.dev/free-3d-models/people
 
 ## Important status
-This is an early playable prototype, not the complete DreamCity design. It does not yet include online multiplayer, player accounts, chat, family destiny, houses/interiors, jobs, banking, shopping, cars, or a full avatar creator. The current supplied model collection contains adult characters only. Those systems need separate implementation and testing.
+This is an early playable prototype, not the complete DreamCity design. It does not yet include online multiplayer, player accounts, chat, family destiny, houses/interiors, jobs, banking, shopping, cars, or a full avatar creator. The current supplied model collection contains adult characters only; child models and age-specific avatar options are not included yet. Those systems need separate implementation and testing.
 
 ## Technology
 - Three.js
