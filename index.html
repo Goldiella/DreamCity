@@ -30,6 +30,20 @@ button:hover,button.active{background:#dcae5260;border-color:var(--gold)}
 #start button{background:#b77e32;color:#17110a;font-weight:800;padding:13px 22px}
 #closePanel{display:none}
 @media(max-width:720px){#left{display:none}#right{width:205px;right:7px;top:67px;max-height:calc(100vh - 75px);padding:10px}#top{top:7px;left:7px;right:7px}#brand{padding:9px;font-size:12px}#stats{font-size:10px;padding:8px}#hint{bottom:8px;font-size:10px}#mobile{display:flex}#notice{top:60px}}
+
+#lifeNav{position:fixed;left:12px;bottom:54px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;max-width:min(590px,calc(100vw - 24px))}
+#lifeNav button{background:#101a2ddd;border-color:#ffffff35;font-size:11px;padding:10px 12px}
+#lifePanel{position:fixed;left:12px;bottom:108px;width:min(340px,calc(100vw - 24px));max-height:min(62vh,560px);overflow:auto;padding:15px;z-index:6;display:none}
+#lifePanel h2{color:var(--gold);font-size:17px}#lifePanel h3{margin-top:13px}
+#lifePanel input,#lifePanel select,#lifePanel textarea{width:100%;padding:9px;margin:5px 0;background:#0b1424;color:white;border:1px solid #ffffff35;border-radius:8px}
+#lifePanel .lifeAction{background:#a97836;color:#17110a;font-weight:800;border:0;margin:4px 3px 4px 0}
+#lifePanel .lifeGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#lifePanel .lifeCard{padding:10px;border:1px solid #ffffff25;border-radius:10px;background:#ffffff0b;margin:6px 0}
+#lifePanel .lifeMuted{color:#c5d2e2;font-size:11px;line-height:1.5}
+#lifePanel .lifeBalance{font-size:22px;color:var(--gold);font-weight:900}
+#lifePanel .lifeClose{float:right}
+#lifePanel #chatLog{height:100px;overflow:auto;background:#07101b;border-radius:8px;padding:8px;font-size:11px}
+@media(max-width:720px){#lifeNav{left:7px;bottom:54px;max-width:calc(100vw - 14px);gap:4px}#lifeNav button{font-size:10px;padding:8px}#lifePanel{left:7px;bottom:105px;width:min(310px,calc(100vw - 14px));max-height:55vh}}
 </style>
 </head>
 <body>
@@ -37,6 +51,13 @@ button:hover,button.active{background:#dcae5260;border-color:var(--gold)}
 <div id="top"><div id="brand" class="panel">DREAMCITY</div><div id="stats" class="panel">GOLDIE'S CITY · ₦800,000 · SUNNY 18:00</div></div>
 <div id="left" class="panel"><h2>Welcome to DreamCity</h2><p>Explore a new city inspired by Lagos, London and Dubai. Choose a character, walk around and meet the residents.</p><h3>YOUR CONTROLS</h3><p>W A S D or arrow keys — move<br>Mouse drag — look around<br>Shift — run<br>Space — jump<br>Scroll — zoom</p><h3>YOUR START</h3><p>Starting balance<br><b style="color:var(--gold)">₦800,000</b></p></div>
 <div id="right" class="panel"><h2>Character wardrobe</h2><p>Choose one of the included rigged 3D residents. Models load from their creator's free model library; internet is required.</p><div id="characters"></div><h3>APPEARANCE</h3><div class="row"><button data-skin="#75452f">Deep</button><button data-skin="#a96f4d">Brown</button><button data-skin="#d0a07c">Light</button></div><p class="small">Skin swatches recolour compatible materials only.</p><h3>ANIMATION</h3><div class="row"><button id="idle">Idle</button><button id="walk">Walk</button><button id="run">Run</button></div><h3>CITY</h3><button class="wide" id="day">Change time: Day / Sunset</button><button class="wide" id="reset">Return to city centre</button><p id="loading" class="small">Loading character collection…</p><p class="small">3D character credits: vinish.dev — CC BY 4.0. See README for credits and links.</p></div>
+
+<div id="lifeNav">
+<button data-life="profile">MY AVATAR</button><button data-life="family">FAMILY</button><button data-life="home">MY HOME</button><button data-life="career">JOBS</button><button data-life="bank">BANK</button><button data-life="shop">SHOP</button><button data-life="car">CARS</button><button data-life="social">CITY CHAT</button>
+</div>
+<section id="lifePanel" class="panel">
+<button class="lifeClose" id="lifeClose">CLOSE</button><div id="lifeContent"></div>
+</section>
 <div id="hint" class="panel">WASD to move · drag to look · Shift to run</div>
 <div id="notice" class="panel"></div>
 <div id="mobile"><button data-move="forward">↑</button><button data-move="left">←</button><button data-move="back">↓</button><button data-move="right">→</button></div>
@@ -103,6 +124,58 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 choose(catalog[0]).then(populateResidents);
+
+/* DREAMCITY LIFE SYSTEMS — saved locally in this browser */
+const lifeState = (()=>{try{return JSON.parse(localStorage.getItem('dreamcity-save-v1'))||{balance:800000,spun:false,family:null,job:null,inventory:[],avatar:{name:'Goldie',skin:'#75452f',hair:'Long curls',outfit:'Everyday'}}}catch(e){return {balance:800000,spun:false,family:null,job:null,inventory:[],avatar:{name:'Goldie',skin:'#75452f',hair:'Long curls',outfit:'Everyday'}}}})();
+const saveLife=()=>{try{localStorage.setItem('dreamcity-save-v1',JSON.stringify(lifeState))}catch(e){};refreshStats()};
+const money=n=>'₦'+Number(n).toLocaleString('en-NG');
+function refreshStats(){const el=$('#stats');if(el)el.textContent=(lifeState.avatar.name||'YOUR')+'’S CITY · '+money(lifeState.balance)+' · '+(timeOfDay%2?'SUNSET':'SUNNY')}
+refreshStats();
+const panel=$('#lifePanel'),content=$('#lifeContent');
+function showLife(which){panel.style.display='block';let out='';
+const close='<button class="lifeClose" id="lifeCloseInner">CLOSE</button>';
+if(which==='profile'){out=`<h2>Avatar studio</h2><p class="lifeMuted">Customise your profile and save your choices on this device.</p><label>Character name</label><input id="avName" maxlength="18" value="${lifeState.avatar.name}"><label>Choose a 3D resident model</label><div class="lifeGrid" id="modelChoices"></div><label>Skin tone</label><div class="lifeGrid"><button data-tone="#75452f">Deep brown</button><button data-tone="#a96f4d">Brown</button><button data-tone="#d0a07c">Light brown</button><button data-tone="#e0b99a">Warm light</button></div><label>Hair style preference</label><select id="avHair"><option>Long curls</option><option>Braids</option><option>Locs</option><option>Short hair</option><option>Wavy hair</option></select><label>Outfit</label><select id="avOutfit"><option>Everyday</option><option>Elegant</option><option>Business</option><option>Sporty</option><option>Doctor</option></select><button class="lifeAction" id="saveAvatar">SAVE AVATAR</button><p class="lifeMuted">Hair and outfit choices are saved as your avatar preferences. More detailed wearable 3D clothing assets are a future build step.</p>`;}
+if(which==='family'){out=`<h2>Family destiny wheel</h2><p class="lifeMuted">One spin decides your starting family. This choice is permanent for this save.</p>${lifeState.spun?`<div class="lifeCard"><h3>YOUR FAMILY</h3><div class="lifeBalance">${lifeState.family}</div><p class="lifeMuted">Your starting balance: ${money(lifeState.balance)}. The destiny wheel has already been used.</p></div>`:`<div class="lifeCard" style="text-align:center"><div style="font-size:48px">◉</div><p>Wealthy · Comfortable · Independent · Supportive</p><button class="lifeAction" id="spinFamily">SPIN ONCE</button></div>`}`;}
+if(which==='home'){out=`<h2>My home</h2><p class="lifeMuted">Your first home is a starter apartment. Walk around inside and check the furniture.</p><div class="lifeCard"><h3>STARTER APARTMENT</h3><p>Bedroom · living area · kitchen corner</p><button class="lifeAction" id="enterHome">ENTER MY HOME</button><button id="leaveHome">RETURN TO CITY</button></div><p class="lifeMuted">Home ownership, rent payments and fully editable furniture placement will be expanded in later builds.</p>`;}
+if(which==='career'){out=`<h2>Careers & work</h2><p class="lifeMuted">Choose a career, then complete a shift to earn your salary.</p><div class="lifeGrid">${[['Cafe assistant',18000],['Shop assistant',22000],['Office trainee',30000],['Medical assistant',35000],['City gardener',16000],['Delivery rider',24000]].map(([n,p])=>`<button data-job="${n}" data-pay="${p}">${n}<br><b>${money(p)}/shift</b></button>`).join('')}</div><div class="lifeCard">Current job: <b>${lifeState.job||'Not employed'}</b><br><button class="lifeAction" id="workShift" ${lifeState.job?'':'disabled'}>COMPLETE A WORK SHIFT</button></div>`;}
+if(which==='bank'){out=`<h2>DreamCity Bank</h2><p class="lifeMuted">Your wallet balance</p><div class="lifeBalance">${money(lifeState.balance)}</div><div class="lifeCard"><button class="lifeAction" id="deposit">DEPOSIT ₦10,000</button><button class="lifeAction" id="withdraw">WITHDRAW ₦10,000</button></div><p class="lifeMuted">This is a local game balance saved in this browser, not real money or a real bank account.</p>`;}
+if(which==='shop'){const items=[['Flower bouquet',5000],['Designer handbag',25000],['Sneakers',18000],['Gold necklace',32000],['Sunglasses',9000],['Living-room lamp',12000]];out=`<h2>City boutique</h2><p class="lifeMuted">Choose an item to add it to your collection.</p><div class="lifeGrid">${items.map(([n,p])=>`<div class="lifeCard"><b>${n}</b><p>${money(p)}</p><button class="lifeAction" data-buy="${n}" data-price="${p}">BUY</button></div>`).join('')}</div><p class="lifeMuted">Your collection: ${lifeState.inventory.length?lifeState.inventory.join(', '):'Nothing yet'}.</p>`;}
+if(which==='car'){out=`<h2>Cars & transport</h2><p class="lifeMuted">Your first city car is a compact starter car.</p><div class="lifeCard"><div style="font-size:32px">🚘</div><b>City Mini</b><p>Owned · no fuel cost in this prototype</p><button class="lifeAction" id="spawnCar">BRING OUT MY CAR</button><button id="parkCar">PARK CAR</button></div><p class="lifeMuted">Use WASD or arrow keys to drive when the car is active. More vehicle models and traffic are planned.</p>`;}
+if(which==='social'){out=`<h2>City noticeboard</h2><p class="lifeMuted">This is an offline local demo. Messages appear only in this browser; real multiplayer chat needs an online server and player accounts.</p><div id="chatLog">Welcome to DreamCity! Say hello to the city.</div><input id="cityMessage" maxlength="140" placeholder="Write a friendly city message"><button class="lifeAction" id="sendCityMessage">POST MESSAGE</button><p class="lifeMuted">When online chat is added, it will include mute, block and report controls.</p>`;}
+content.innerHTML=out;
+const close=()=>panel.style.display='none';$('#lifeClose').onclick=close;
+const inner=$('#lifeCloseInner');if(inner)inner.onclick=close;
+if(which==='profile'){
+$('#avHair').value=lifeState.avatar.hair;$('#avOutfit').value=lifeState.avatar.outfit;
+catalog.forEach(item=>{const b=document.createElement('button');b.textContent=item.name;b.onclick=()=>choose(item);$('#modelChoices').append(b)});
+content.querySelectorAll('[data-tone]').forEach(b=>b.onclick=()=>{lifeState.avatar.skin=b.dataset.tone;if(player){player.traverse(o=>{if(o.isMesh){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{if(/skin|body|face/i.test(m.name))m.color.set(b.dataset.tone)})}})}});
+$('#saveAvatar').onclick=()=>{lifeState.avatar.name=$('#avName').value.trim()||'Goldie';lifeState.avatar.hair=$('#avHair').value;lifeState.avatar.outfit=$('#avOutfit').value;saveLife();say('Avatar preferences saved!')};
+}
+if(which==='family'&&!lifeState.spun)$('#spinFamily').onclick=()=>{const options=[['Wealthy',1000000],['Comfortable',800000],['Independent',800000],['Supportive',800000]];const pick=options[Math.floor(Math.random()*options.length)];lifeState.spun=true;lifeState.family=pick[0];lifeState.balance=pick[1];saveLife();showLife('family');say('Your destiny is '+pick[0]+'!')};
+if(which==='career'){content.querySelectorAll('[data-job]').forEach(b=>b.onclick=()=>{lifeState.job=b.dataset.job;lifeState.pay=Number(b.dataset.pay);saveLife();showLife('career');say('You are now a '+lifeState.job)});const work=$('#workShift');if(work)work.onclick=()=>{if(!lifeState.job)return;lifeState.balance+=lifeState.pay||18000;saveLife();showLife('career');say('Shift complete. You earned '+money(lifeState.pay||18000))}}
+if(which==='bank'){ $('#deposit').onclick=()=>{if(lifeState.balance>=10000){lifeState.balance-=10000;lifeState.savings=(lifeState.savings||0)+10000;saveLife();showLife('bank');say('₦10,000 moved into savings')}};$('#withdraw').onclick=()=>{if((lifeState.savings||0)>=10000){lifeState.savings-=10000;lifeState.balance+=10000;saveLife();showLife('bank');say('₦10,000 withdrawn from savings')}else say('Your savings balance is too low.')};}
+if(which==='shop')content.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const price=Number(b.dataset.price);if(lifeState.balance<price){say('Not enough money yet. Try a work shift.');return}lifeState.balance-=price;lifeState.inventory.push(b.dataset.buy);saveLife();showLife('shop');say(b.dataset.buy+' added to your collection')});
+if(which==='home'){$('#enterHome').onclick=enterApartment;$('#leaveHome').onclick=leaveApartment}
+if(which==='car'){$('#spawnCar').onclick=()=>{spawnCityCar();say('Your City Mini is ready. Use WASD to drive.')};$('#parkCar').onclick=()=>{if(cityCar){cityCar.visible=false;if(player)player.visible=true;driving=false;say('Car parked.')}}}
+if(which==='social')$('#sendCityMessage').onclick=()=>{const input=$('#cityMessage'),v=input.value.trim();if(!v)return;const log=$('#chatLog'),p=document.createElement('p');p.textContent=(lifeState.avatar.name||'Player')+': '+v;log.append(p);input.value='';log.scrollTop=log.scrollHeight};
+}
+document.querySelectorAll('[data-life]').forEach(b=>b.onclick=()=>showLife(b.dataset.life));$('#lifeClose').onclick=()=>panel.style.display='none';
+let apartmentGroup=null,apartmentActive=false;
+function enterApartment(){if(apartmentActive)return;apartmentActive=true;scene.traverse(o=>{if(o.isMesh&&o!==player)o.visible=false});if(player)player.visible=false;apartmentGroup=new THREE.Group();scene.add(apartmentGroup);
+const wall=mat('#e9dfcf'),floor=mat('#8a6a50'),wood=mat('#684832'),fabric=mat('#a9b9c4'),dark=mat('#3c4856');
+function furn(g,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o}
+furn(apartmentGroup,0,-.12,0,12,.2,12,floor);
+furn(apartmentGroup,0,2.2,-6,12,4,.2,wall);furn(apartmentGroup,-6,2.2,0,.2,4,12,wall);furn(apartmentGroup,6,2.2,0,.2,4,12,wall);furn(apartmentGroup,0,4.2,0,12,.2,12,wall);
+furn(apartmentGroup,-2,.45,-3,3,.8,2,wood);furn(apartmentGroup,-2,1,-3,3,.25,2,fabric);
+furn(apartmentGroup,2,.5,-4,2.2,1,1.3,dark);furn(apartmentGroup,2,1.2,-4,2.2,.2,1.3,fabric);
+furn(apartmentGroup,3,.55,2,2,.1,1.2,wood);furn(apartmentGroup,3,1.2,2,.12,1.2,.12,wood);
+furn(apartmentGroup,-3,.7,2,1.6,1.4,.8,wall);
+camera.position.set(0,3,9);controls.target.set(0,1,0);say('Welcome home!') }
+function leaveApartment(){if(!apartmentActive)return;apartmentActive=false;if(apartmentGroup){scene.remove(apartmentGroup);apartmentGroup=null}scene.traverse(o=>{if(o.isMesh)o.visible=true});if(player){player.visible=true;player.position.set(0,0,0)}camera.position.set(0,4,8);controls.target.set(0,1,0);say('Back in the city centre.')}
+let cityCar=null,driving=false;
+function spawnCityCar(){if(!cityCar){cityCar=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4),mat('#c99a45',.35,.45));body.position.y=.75;cityCar.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.8,1.8),mat('#5f8797',.25,.2));cabin.position.set(0,1.42,-.15);cityCar.add(cabin);for(const x of [-.85,.85])for(const z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.22,16),mat('#20242b'));w.rotation.z=Math.PI/2;w.position.set(x,.42,z);cityCar.add(w)}scene.add(cityCar)}cityCar.visible=true;cityCar.position.set(3,0,3);driving=true;if(player)player.visible=false;controls.target.set(3,1,3)}
+function driveLoop(){if(driving&&cityCar){const dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);cityCar.position.x+=dx*.12;cityCar.position.z+=dz*.12;if(dx||dz){cityCar.rotation.y=Math.atan2(dx,dz);controls.target.lerp(cityCar.position.clone().add(new THREE.Vector3(0,1,0)),.2)}}requestAnimationFrame(driveLoop)}driveLoop();
+
 </script>
 </body>
 </html>
