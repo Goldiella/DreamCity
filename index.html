@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DreamCity — 3D Life Simulator</title>
+<style>
+:root{--glass:#101a2ddd;--line:#ffffff25;--gold:#f5c66a}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#9dc4dc;color:#fff;font-family:Inter,Arial,sans-serif}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px #07101b55}
+#top{position:fixed;top:12px;left:12px;right:12px;display:flex;gap:10px;align-items:center;justify-content:space-between;pointer-events:none}
+#brand{padding:11px 15px;font-weight:900;letter-spacing:2px;color:var(--gold)}#stats{padding:10px 14px;font-size:12px}
+#left{position:fixed;left:12px;top:76px;width:190px;padding:13px}
+#right{position:fixed;right:12px;top:76px;width:260px;max-height:calc(100vh - 92px);overflow:auto;padding:14px}
+h2{font-size:15px;margin:0 0 10px}h3{font-size:11px;letter-spacing:1.4px;color:var(--gold);margin:16px 0 8px}
+p,.small{font-size:11px;line-height:1.45;color:#c5d2e2}
+button{font:inherit;color:white;background:#ffffff12;border:1px solid #ffffff28;border-radius:9px;padding:9px 10px;cursor:pointer}
+button:hover,button.active{background:#dcae5260;border-color:var(--gold)}
+.wide{width:100%;margin:4px 0;text-align:left}.row{display:flex;gap:6px}.row button{flex:1}
+#characters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#characters button{font-size:11px;min-height:46px;text-align:left}
+#hint{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);padding:9px 14px;font-size:11px;white-space:nowrap}
+#notice{position:fixed;left:50%;top:75px;transform:translateX(-50%);padding:9px 14px;font-size:12px;display:none}
+#mobile{position:fixed;bottom:65px;left:15px;display:none;gap:6px}
+#mobile button{width:48px;height:48px;font-size:18px}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#07101bcc;z-index:10}
+#start .card{width:min(420px,90vw);padding:26px;text-align:center}
+#start h1{color:var(--gold);letter-spacing:3px}
+#start button{background:#b77e32;color:#17110a;font-weight:800;padding:13px 22px}
+#closePanel{display:none}
+@media(max-width:720px){#left{display:none}#right{width:205px;right:7px;top:67px;max-height:calc(100vh - 75px);padding:10px}#top{top:7px;left:7px;right:7px}#brand{padding:9px;font-size:12px}#stats{font-size:10px;padding:8px}#hint{bottom:8px;font-size:10px}#mobile{display:flex}#notice{top:60px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="top"><div id="brand" class="panel">DREAMCITY</div><div id="stats" class="panel">GOLDIE'S CITY · ₦800,000 · SUNNY 18:00</div></div>
+<div id="left" class="panel"><h2>Welcome to DreamCity</h2><p>Explore a new city inspired by Lagos, London and Dubai. Choose a character, walk around and meet the residents.</p><h3>YOUR CONTROLS</h3><p>W A S D or arrow keys — move<br>Mouse drag — look around<br>Shift — run<br>Space — jump<br>Scroll — zoom</p><h3>YOUR START</h3><p>Starting balance<br><b style="color:var(--gold)">₦800,000</b></p></div>
+<div id="right" class="panel"><h2>Character wardrobe</h2><p>Choose one of the included rigged 3D residents. Models load from their creator's free model library; internet is required.</p><div id="characters"></div><h3>APPEARANCE</h3><div class="row"><button data-skin="#75452f">Deep</button><button data-skin="#a96f4d">Brown</button><button data-skin="#d0a07c">Light</button></div><p class="small">Skin swatches recolour compatible materials only.</p><h3>ANIMATION</h3><div class="row"><button id="idle">Idle</button><button id="walk">Walk</button><button id="run">Run</button></div><h3>CITY</h3><button class="wide" id="day">Change time: Day / Sunset</button><button class="wide" id="reset">Return to city centre</button><p id="loading" class="small">Loading character collection…</p><p class="small">3D character credits: vinish.dev — CC BY 4.0. See README for credits and links.</p></div>
+<div id="hint" class="panel">WASD to move · drag to look · Shift to run</div>
+<div id="notice" class="panel"></div>
+<div id="mobile"><button data-move="forward">↑</button><button data-move="left">←</button><button data-move="back">↓</button><button data-move="right">→</button></div>
+<div id="start"><div class="card panel"><h1>DREAMCITY</h1><p>A new 3D life-simulation city is ready to explore.</p><p>Choose a resident and explore the streets. This is an early playable build; homes, jobs, vehicles and online multiplayer are still being developed.</p><button id="enter">ENTER THE CITY</button></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const $=s=>document.querySelector(s), game=$('#game'), scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc5df);scene.fog=new THREE.Fog(0x9bc5df,42,145);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);camera.position.set(0,4,8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;game.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=3;controls.maxDistance=15;controls.maxPolarAngle=1.45;controls.target.set(0,1,0);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x59604b,2));
+const sun=new THREE.DirectionalLight(0xffe0b5,3);sun.position.set(-25,45,18);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xb6d5ff,1.1);fill.position.set(20,15,-25);scene.add(fill);
+const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat('#78966d'));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,sx,sy,sz,color){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+function road(x,z,w,d){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat('#343b46'));o.rotation.x=-Math.PI/2;o.position.set(x,.012,z);scene.add(o)}
+road(0,0,13,220);road(0,0,220,13);
+for(let i=-90;i<=90;i+=18){box(-6.65,.03,i,.18,.05,1.2,'#f3d77a');box(6.65,.03,i,.18,.05,1.2,'#f3d77a');box(i,.03,-6.65,1.2,.05,.18,'#f3d77a');box(i,.03,6.65,1.2,.05,.18,'#f3d77a')}
+const buildingColors=['#d5c5a7','#b9c7d3','#d8d0c1','#c6a58a','#9baec1','#e0d7c7'];
+for(let x=-45;x<=45;x+=15)for(let z=-45;z<=45;z+=15){if(Math.abs(x)<9||Math.abs(z)<9)continue;const h=8+Math.random()*22,w=7+Math.random()*3,d=7+Math.random()*3;const b=box(x,h/2,z,w,h,d,buildingColors[Math.floor(Math.random()*buildingColors.length)]);for(let y=2;y<h-1;y+=3)for(let xx=-w/2+1;xx<w/2;xx+=2){const win=new THREE.Mesh(new THREE.BoxGeometry(.9,1.15,.08),mat('#83b7d3',.3,.2));win.position.set(xx,y,d/2+.05);b.add(win)}}
+function tree(x,z){const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.3,8),mat('#79543a'));trunk.position.set(x,1.15,z);trunk.castShadow=true;scene.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.35,12,10),mat(['#39794b','#4c8950','#608d55'][Math.floor(Math.random()*3)]));crown.position.set(x,3,z);crown.scale.set(1,1.15,1);crown.castShadow=true;scene.add(crown)}
+for(let i=0;i<60;i++){const x=(Math.random()-.5)*180,z=(Math.random()-.5)*180;if(Math.abs(x)>10&&Math.abs(z)>10)tree(x,z)}
+// park lawn, pond and benches
+const park=new THREE.Mesh(new THREE.CircleGeometry(11,40),mat('#568b59'));park.rotation.x=-Math.PI/2;park.position.set(25,.025,23);scene.add(park);
+const pond=new THREE.Mesh(new THREE.CircleGeometry(4,40),new THREE.MeshStandardMaterial({color:'#4aaccb',roughness:.2,metalness:.25}));pond.rotation.x=-Math.PI/2;pond.position.set(25,.06,23);scene.add(pond);
+for(let i=0;i<8;i++)tree(25+Math.cos(i*Math.PI/4)*9,23+Math.sin(i*Math.PI/4)*9);
+box(0,.5,-17,8,1,1,'#d9c5a1');box(0,1.1,-17,8,.12,1.1,'#75543d');
+const water=new THREE.Mesh(new THREE.PlaneGeometry(220,45),new THREE.MeshStandardMaterial({color:'#438eae',roughness:.3,metalness:.2}));water.rotation.x=-Math.PI/2;water.position.set(0,-.04,-95);scene.add(water);
+
+const catalog=[
+{name:'Casual Woman',type:'woman',url:'https://models.vinish.dev/people/casual-woman.glb'},
+{name:'Casual Man',type:'man',url:'https://models.vinish.dev/people/casual-man.glb'},
+{name:'Business Woman',type:'woman',url:'https://models.vinish.dev/people/business-woman.glb'},
+{name:'Business Man',type:'man',url:'https://models.vinish.dev/people/business-man.glb'},
+{name:'Doctor',type:'woman',url:'https://models.vinish.dev/people/doctor.glb'},
+{name:'Runner',type:'woman',url:'https://models.vinish.dev/people/runner.glb'},
+{name:'Builder',type:'man',url:'https://models.vinish.dev/people/construction-worker.glb'}
+];
+const loader=new GLTFLoader(),cache=new Map();let player=null,mixer=null,activeAction=null,playerAnimations=[],move={x:0,z:0},keys={},timeOfDay=0;
+function say(t){const n=$('#notice');n.textContent=t;n.style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>n.style.display='none',2600)}
+async function getModel(item){if(cache.has(item.name))return cache.get(item.name);const gltf=await loader.loadAsync(item.url);cache.set(item.name,gltf);return gltf}
+function play(name){if(!mixer||!playerAnimations.length)return;const clip=playerAnimations.find(c=>name.test(c.name));if(!clip)return;if(activeAction)activeAction.fadeOut(.15);activeAction=mixer.clipAction(clip);activeAction.reset().fadeIn(.15).play()}
+async function choose(item){$('#loading').textContent='Loading '+item.name+'…';try{const gltf=await getModel(item);if(player)scene.remove(player);player=THREE.SkeletonUtils?THREE.SkeletonUtils.clone(gltf.scene):gltf.scene.clone(true);player.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});player.position.set(0,0,0);scene.add(player);mixer=new THREE.AnimationMixer(player);playerAnimations=gltf.animations||[];activeAction=null;play(/idle/i);controls.target.set(0,1,0);$('#loading').textContent=item.name+' selected · '+playerAnimations.map(a=>a.name).join(', ');document.querySelectorAll('#characters button').forEach(b=>b.classList.toggle('active',b.dataset.name===item.name));say(item.name+' is ready!')}catch(e){console.error(e);$('#loading').textContent='Could not load '+item.name+'. Check your internet connection.';say('A character model did not load. Try another.')}} 
+catalog.forEach(item=>{const b=document.createElement('button');b.textContent=item.name;b.dataset.name=item.name;b.onclick=()=>choose(item);$('#characters').append(b)});
+$('#loading').textContent='Choose a character to load the 3D model.';
+document.querySelectorAll('[data-skin]').forEach(b=>b.onclick=()=>{if(!player){say('Choose a character first.');return}let n=0;player.traverse(o=>{if(o.isMesh){const m=Array.isArray(o.material)?o.material:[o.material];m.forEach(x=>{if(/skin|body|face/i.test(x.name)){x.color.set(b.dataset.skin);n++}})}});say(n?'Skin material updated.':'This model does not expose a separate skin material.')});
+$('#idle').onclick=()=>play(/idle/i);$('#walk').onclick=()=>play(/walk/i);$('#run').onclick=()=>play(/run/i);
+$('#day').onclick=()=>{timeOfDay++;const sunset=timeOfDay%2===1;scene.background.set(sunset?0xe89b76:0x9bc5df);scene.fog.color.set(sunset?0xe89b76:0x9bc5df);sun.color.set(sunset?0xff9d62:0xffe0b5);sun.intensity=sunset?1.8:3;$('#stats').textContent=sunset?'GOLDIE’S CITY · ₦800,000 · SUNSET':'GOLDIE’S CITY · ₦800,000 · SUNNY 18:00'};
+$('#reset').onclick=()=>{if(player)player.position.set(0,0,0);controls.target.set(0,1,0);camera.position.set(0,4,8);say('Back at the city centre.')};
+function setKey(e,v){const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift',' '].includes(k)){keys[k]=v;if(e.key===' '&&v&&player)player.position.y=.15;if(e.key===' '&&!v&&player)player.position.y=0;e.preventDefault()}}
+addEventListener('keydown',e=>setKey(e,true));addEventListener('keyup',e=>setKey(e,false));
+document.querySelectorAll('[data-move]').forEach(b=>{const k={forward:'w',back:'s',left:'a',right:'d'}[b.dataset.move];b.addEventListener('pointerdown',e=>{keys[k]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});
+$('#enter').onclick=()=>$('#start').style.display='none';
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mixer)mixer.update(dt);if(player){let x=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),z=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);const moving=x!==0||z!==0;if(moving){const len=Math.hypot(x,z);x/=len;z/=len;const speed=keys.shift?6:3;const forward=new THREE.Vector3(x,0,z).applyAxisAngle(new THREE.Vector3(0,1,0),camera.rotation.y);player.position.x+=forward.x*speed*dt;player.position.z+=forward.z*speed*dt;player.rotation.y=Math.atan2(forward.x,forward.z);if(activeAction?.getClip().name.toLowerCase().includes('idle'))play(keys.shift?/run/i:/walk/i)}else if(activeAction&&!/idle/i.test(activeAction.getClip().name))play(/idle/i);const target=player.position.clone().add(new THREE.Vector3(0,1,0));controls.target.lerp(target,.12)}controls.update();renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+choose(catalog[0]);
+</script>
+</body>
+</html>
